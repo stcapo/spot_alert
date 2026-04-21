@@ -38,6 +38,7 @@ class PendingCheck:
     score2_at_alert: float
     btc_price_at_alert: float = 0.0   # 报警时 BTC 价格
     peak_price: float = 0.0           # 报警后观测到的最高价
+    report_path: str = ""             # Markdown 报告的文件路径
     checked_minutes: list = field(default_factory=list)   # 已完成的检查点
 
     def to_dict(self) -> dict:
@@ -75,8 +76,9 @@ def _load_pending() -> None:
         with open(_PENDING_FILE, encoding="utf-8") as f:
             data = json.load(f)
         recovered = [PendingCheck.from_dict(d) for d in data]
-        # 过滤掉超过 2 小时的过期记录
-        cutoff = time.time() - 7200
+        # 动态计算过期阈值，加上 1 小时的宽限期
+        max_minutes = max(config.BACKTEST_CHECK_MINUTES)
+        cutoff = time.time() - (max_minutes * 60 + 3600)
         recovered = [pc for pc in recovered if pc.alert_time > cutoff]
         _pending.extend(recovered)
         if recovered:
@@ -93,6 +95,7 @@ def register_alert(
     ret15: float,
     vol_mult: float,
     score2: float,
+    report_path: str = "",
 ) -> None:
     """Layer3 报警触发时调用, 注册一条待回测记录."""
     btc_state = states.get("BTCUSDT")
@@ -107,6 +110,7 @@ def register_alert(
         score2_at_alert=score2,
         btc_price_at_alert=btc_price,
         peak_price=price,         # 初始峰值 = 入场价
+        report_path=report_path,
     ))
     _save_pending()
     log.info(f"📋 回测注册: {symbol} @ {price:.8g}  BTC={btc_price:.2f}")
@@ -164,6 +168,21 @@ def _write_result(
         f"{pc.alert_price:.6g} → {check_price:.6g} ({pnl:+.2f}%)  "
         f"期间最高: {pc.peak_price:.6g} ({peak_gain:+.2f}%)"
     )
+
+    # 追加到 Markdown 报告
+    if pc.report_path and os.path.exists(pc.report_path):
+        try:
+            with open(pc.report_path, "a", encoding="utf-8") as rf:
+                # 第一次检查时添加表头
+                if len(pc.checked_minutes) == 0:
+                    rf.write("\n---\n\n## ⏳ 自动回测追踪\n\n")
+                    rf.write("| 检查点 | 较入场涨跌 | 期间最高涨幅 | 检查时价格 |\n")
+                    rf.write("|---|---|---|---|\n")
+                
+                md_emoji = "📈" if pnl > 0 else ("📉" if pnl < 0 else "➖")
+                rf.write(f"| +{check_min}m | {md_emoji} {pnl:+.2f}% | {peak_gain:+.2f}% | {check_price:.8g} |\n")
+        except Exception as e:
+            log.warning(f"附加回测结果到报告失败: {e}")
 
 
 # ─── 后台协程 ────────────────────────────────────────────────

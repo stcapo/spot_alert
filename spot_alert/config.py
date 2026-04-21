@@ -72,5 +72,5 @@ LOG_DIR = "logs"
 REPORT_DIR = "reports"
 
 # ─── 回测 ───────────────────────────────────────────────────
-BACKTEST_CHECK_MINUTES = [5, 15, 30, 60]   # 报警后分别在 5m/15m/30m/60m 检查价格
+BACKTEST_CHECK_MINUTES = [1, 2, 3, 5, 10, 15, 20, 25, 30, 45, 60, 240, 480]  # 报警后在各分钟节点自动检查价格 (240=4h, 480=8h)
 BACKTEST_LOG_FILE = "backtest_results.csv"

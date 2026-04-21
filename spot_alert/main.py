@@ -184,8 +184,9 @@ async def _run_scoring_cycle() -> None:
             )
 
             # 报告 (含 Layer4 交易参考)
+            report_path = ""
             try:
-                generate_report(
+                report_path = generate_report(
                     trigger_symbol=symbol,
                     trigger_details=details,
                     top_m=top_m,
@@ -201,6 +202,7 @@ async def _run_scoring_cycle() -> None:
                 ret15=ret15,
                 vol_mult=vol_mult,
                 score2=s2,
+                report_path=report_path,
             )
     else:
         log.info("─── Layer3: 本轮无信号通过 ───")
