@@ -1,0 +1,15 @@
+[project]
+name = "spot-alert"
+version = "0.1.0"
+description = "Binance Spot USDT 趋势预警助手"
+requires-python = ">=3.10"
+dependencies = [
+    "aiohttp>=3.9",
+    "requests>=2.31",
+    "websockets>=12.0",
+    "winotify>=1.1.0; sys_platform == 'win32'",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"

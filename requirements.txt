@@ -1,0 +1,5 @@
+# Binance Spot USDT 趋势预警助手 — 依赖
+aiohttp>=3.9
+websockets>=12.0
+winotify>=1.1.0
+requests>=2.31
